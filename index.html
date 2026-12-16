@@ -5,139 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIONA 4.0 OMNI</title>
 <style>
-body {
-  background: #081322;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 24px;
-}
-#orb {
-  width: 150px;
-  height: 150px;
-  border: 3px solid cyan;
-  border-radius: 50%;
-  margin: 40px auto;
-  box-shadow: 0 0 40px cyan;
-  display: grid;
-  place-items: center;
-  font-size: 50px;
-}
-button {
-  padding: 15px;
-  margin: 8px;
-  border: none;
-  border-radius: 15px;
-  background: #70e5ed;
-  font-size: 16px;
-}
+body{background:#081322; color:white; font-family:Arial,sans-serif; text-align:center; padding:24px;}
+
+#orb{ width:150px; height:150px; border:3px solid cyan; border-radius:50%; margin:40px auto; box-shadow:0 0 40px cyan; display:grid; place-items:center; font-size:50px;} Button{padding:15px; margin:8px; border:none; border-radius:15px; background:#70e5ed; font-size:16px;}
+
+#hasil{padding:15px; overflow-wrap:anywhere;}
+#diagnosis{color:#aabbd0; font-size:14px;}
 </style>
 </head>
 <body>
 <h1>VIONA 4.0 OMNI</h1>
 <p>Personal AI Companion</p>
-<div id="orb">≋</div>
+ <div id="orb">≋</div>
 <p id="status">Standby</p>
 <button onclick="tesSuara()">Tes Suara</button>
-<button onclick="mulai()">Tes Mikrofon</button>
+<button onclick="tesMic()">Cek Izin Mikrofon</button>
+<button onclick="mulai()">Mulai Percakapan</button>
 <button onclick="berhenti()">Berhenti</button>
 <p id="hasil"></p>
-
-<script>
-let aktif = false;
-let mic;
-const SR = window.SpeechRecognition ||
-           window.webkitSpeechRecognition;
-
-function status(teks, warna) {
-  document.getElementById("status").textContent = teks;
-  const orb = document.getElementById("orb");
-  orb.style.borderColor = warna;
-  orb.style.boxShadow = "0 0 40px " + warna;
-}
-
-function bicara(teks, selesai) {
-  if (!window.speechSynthesis) {
-    status("Suara tidak didukung", "red");
-    return;
-  }
-  status("Berbicara", "lime");
-  const suara = new SpeechSynthesisUtterance(teks);
-  suara.lang = "id-ID";
-  suara.rate = 0.95;
-  suara.onend = selesai;
-  suara.onerror = function() {
-    aktif = false;
-    status("Suara gagal", "red");
-  };
-  speechSynthesis.speak(suara);
-}
-
-function tesSuara() {
-  berhenti();
-  bicara(
-    "Halo Kak Iqbal. Aku Viona. Ini tes suaraku.",
-    () => status("Tes suara selesai", "cyan")
-  );
-}
-
-function dengarkan() {
-  if (!aktif) return;
-  mic = new SR();
-  mic.lang = "id-ID";
-  mic.continuous = false;
-  let berhasil = false;
-
-  mic.onresult = function(e) {
-    berhasil = true;
-    const teks = e.results[0][0].transcript;
-    document.getElementById("hasil").textContent = teks;
-    bicara(
-      "Kak Iqbal, aku mendengar kamu mengatakan " + teks,
-      dengarkan
-    );
-  };
-
-  mic.onerror = function(e) {
-    aktif = false;
-    status("Mikrofon: " + e.error, "red");
-  };
-
-  mic.onend = function() {
-    if (aktif && !berhasil) {
-      setTimeout(dengarkan, 500);
-    }
-  };
-
-  try {
-    mic.start();
-    status("Mendengarkan", "cyan");
-  } catch (e) {
-    aktif = false;
-    status("Mikrofon gagal", "red");
-  }
-}
-
-function mulai() {
-  berhenti();
-  if (!SR) {
-    status("Browser tidak mendukung mikrofon", "red");
-    return;
-  }
-  aktif = true;
-  dengarkan();
-}
-
-function berhenti() {
-  aktif = false;
-  if (mic) {
-    try { mic.abort(); } catch(e) {}
-  }
-  if (window.speechSynthesis) {
-    speechSynthesis.cancel();
-  }
-  status("Standby", "gray");
-}
+<p id="diagnosis"></p>
+ <script>
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let aktif = false, mic = null, sesi = 0, timer = null, berbicara = false, percobaan = 0;
+ function status(teks, warna){document.getElementById("status").textContent = teks; const orb = document.getElementById("orb"); orb.style.borderColor = warna; orb.style.boxShadow = "0 0 40px " + warna; }
+function diagnosis(teks){ document.getElementById("diagnosis").textContent = teks; }
+async function tesMic(){ berhenti(); try { const stream = await navigator.mediaDevices.getUserMedia({ audio:true }); stream.getTracks().forEach(t => t.stop()); status("Izin mikrofon berhasil", "lime"); diagnosis("Mikrofon dapat diakses oleh browser."); } catch(e) { status("Akses mikrofon gagal", "red"); diagnosis(e.name + ": " + e.message); } }
+function bicara(teks, selesai){ if (!window.speechSynthesis) { status("Speaker tidak didukung", "red"); aktif = false; return; } berbicara = true; status("Viona berbicara", "lime"); const suara = new SpeechSynthesisUtterance(teks); suara.lang = "id-ID"; suara.rate = 0.95; suara.pitch = 1.05; const pilihan = speechSynthesis.getVoices().find(v => v.lang.toLowerCase() === "id-id"); if (pilihan) suara.voice = pilihan; suara.onend = function(){ berbicara = false; if (selesai) selesai(); }; suara.onerror = function(e){ berbicara = false; aktif = false; status("Suara gagal", "red"); diagnosis(e.error); }; speechSynthesis.speak(suara); }
+function tesSuara(){ berhenti(); bicara("Halo Kak Iqbal. Aku Viona. Senang bertemu dengan mu." , () => status("Tes suara selesai", "cyan")); }
+function jadwalkan(id){ clearTimeout(timer); if (aktif && id === sesi) timer = setTimeout(() => dengarkan(id), 800); }
+function dengarkan(id){ if (!aktif || id !== sesi || berbicara || mic) return; const r = new SR(); mic = r; r.lang = "id-ID"; r.continuous = false; r.interimResults = true; r.maxAlternatives = 1; let jawaban = ""; r.onstart = function(){ if (id !== sesi) return; status("Mendengarkan", "cyan"); diagnosis("Pengenalan suara dimulai."); }; r.onaudiostart = function(){ if (id !== sesi) return; diagnosis("Input audio aktif."); }; r.onsoundstart = function(){ if (id !== sesi) return; diagnosis("Suara terdeteksi."); }; r.onspeechstart = function(){ if (id !== sesi) return; diagnosis("Ucapan terdeteksi."); }; r. ...
+d.onresult = function(e){ if (id !== sesi) return; let teks = ""; for (let i = 0; i < e.results.length; i++){ teks += e.results.transcript + " "; } document.getElementById("hasil").textContent = teks.trim(); for (let i = e.resultIndex; i < e.results.length; i++){ if (e.results.isFinal) { jawaban += e.results.transcript + " "; } }
+if (jawaban.trim()){ percobaan = 0; status("Memproses ucapan", "yellow"); r.stop(); } };
+ r.onerror = function(e){ if (id !== sesi) return; diagnosis("Kode kesalahan: " + e.error); if (e.error === "no-speech" || e.error === "aborted") { percobaan++; if (percobaan < 3) status("Mencoba mendengarkan kembali", "yellow"); else { aktif = false; status("Pengenalan suara gagal", "red"); } } else { aktif = false; status("Mikrofon: " + e.error, "red"); } };
+ r.onend = function(){ if (mic === r) mic = null; if (id !== sesi || !aktif) return; if (jawaban.trim()) { bicara("Kak Iqbal, aku mendengar kamu mengatakan " + jawaban.trim(), () => jadwalkan(id)); } else { percobaan++; if (percobaan < 3) jadwalkan(id); else { aktif = false; status("Ucapan belum berhasil dikenali", "red"); } } };
+ try { status("Mengaktifkan mikrofon", "yellow"); r.start(); } catch (e) { mic = null; aktif = false; status("Mikrofon gagal dimulai", "red"); diagnosis(e.message); } }
+function mulai(){ berhenti(); if (!SR) { status("Browser tidak mendukung pengenalan suara", "red"); return; } aktif = true; percobaan = 0; dengarkan(sesi); }
+function berhenti(){ aktif = false; sesi++; clearTimeout(timer); if (mic) { const lama = mic; mic = null; try { lama.abort(); } catch (e) {} }
+if (window.speechSynthesis) speechSynthesis.cancel(); berbicara = false; status("Standby", "gray"); diagnosis(""); }
 </script>
 </body>
 </html>
