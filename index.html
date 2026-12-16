@@ -1,172 +1,30 @@
 <!DOCTYPE html>
 <html lang="id">
-<head>
-<meta charset="UTF-8">
+<head<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VIONA OMNI</title>
 <style>
-body {
-  background: #081322;
-  color: white;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 20px;
-}
-#orb {
-  width: 140px;
-  height: 140px;
-  border: 3px solid cyan;
-  border-radius: 50%;
-  margin: 35px auto;
-  box-shadow: 0 0 35px cyan;
-}
-button {
-  padding: 15px;
-  margin: 8px;
-  border: none;
-  border-radius: 12px;
-  background: cyan;
-  font-size: 16px;
-}
+body { background:#081322; color:white; font-family:Arial,sans-serif; text-align:center; padding:20px; }
+#orb { width:140px; height:140px; border:3px solid cyan; border-radius:50%; margin:35px auto; box-shadow:0 0 35px cyan; }
+button { padding:15px; margin:8px; border:none; border-radius:12px; background:cyan; font-size:16px; }
 </style>
 </head>
-<body>
+ <body>
 <h1>VIONA OMNI</h1>
 <p>Personal AI Companion</p>
 <div id="orb"></div>
 <p id="status">Standby</p>
-
 <button onclick="tesSuara()">Tes Suara</button>
 <button onclick="tesMic()">Cek Izin Mikrofon</button>
 <button onclick="mulai()">Mulai Percakapan</button>
 <button onclick="berhenti()">Berhenti</button>
-
 <p id="hasil"></p>
-
 <script>
-var SR = window.SpeechRecognition ||
-         window.webkitSpeechRecognition;
-var mic = null;
-var aktif = false;
-
-function info(teks) {
-  document.getElementById("status").textContent = teks;
-}
-
-function bicara(teks, selesai) {
-  var suara = new SpeechSynthesisUtterance(teks);
-  suara.lang = "id-ID";
-  suara.rate = 0.95;
-  suara.onend = selesai;
-  suara.onerror = function(e) {
-    aktif = false;
-    info("Suara gagal: " + e.error);
-  };
-  speechSynthesis.speak(suara);
-}
-
-function tesSuara() {
-  berhenti();
-  bicara("Halo Kak Iqbal. Aku Viona.", function() {
-    info("Tes suara berhasil");
-  });
-}
-
-async function tesMic() {
-  berhenti();
-  try {
-    var stream = await navigator.mediaDevices.getUserMedia({
-      audio: true
-    });
-    stream.getTracks().forEach(function(t) {
-      t.stop();
-    });
-    info("Izin mikrofon berhasil");
-  } catch(e) {
-    info("Mikrofon gagal: " + e.name);
-  }
-}
-
-function mulai() {
-  if (aktif || mic) return;
-  if (!SR) {
-    info("Browser tidak mendukung pengenalan suara");
-    return;
-  }
-  aktif = true;
-  dengarkan();
-}
-
-function dengarkan() {
-  if (!aktif || mic) return;
-
-  var r = new SR();
-  mic = r;
-  var teks = "";
-
-  r.lang = "id-ID";
-  r.continuous = false;
-  r.interimResults = false;
-
-  r.onstart = function() {
-    if (mic === r) info("Mendengarkan");
-  };
-
-  r.onaudiostart = function() {
-    if (mic === r) info("Audio aktif");
-  };
-
-  r.onspeechstart = function() {
-    if (mic === r) info("Ucapan terdeteksi");
-  };
-
-  r.onresult = function(e) {
-    if (mic !== r) return;
-    teks = e.results[0][0].transcript;
-    document.getElementById("hasil").textContent = teks;
-  };
-
-  r.onerror = function(e) {
-    if (mic !== r) return;
-    aktif = false;
-    info("Kesalahan: " + e.error);
-  };
-
-  r.onend = function() {
-    if (mic !== r) return;
-    mic = null;
-    if (!aktif) return;
-
-    if (teks) {
-      info("Viona berbicara");
-      bicara("Aku mendengar kamu mengatakan " + teks,
-        function() {
-          if (aktif) dengarkan();
-        }
-      );
-    } else {
-      aktif = false;
-      info("Ucapan belum dikenali. Coba lagi.");
-    }
-  };
-
-  try {
-    r.start();
-  } catch(e) {
-    mic = null;
-    aktif = false;
-    info("Gagal memulai: " + e.message);
-  }
-}
-
-function berhenti() {
-  aktif = false;
-  var lama = mic;
-  mic = null;
-  if (lama) lama.abort();
-  speechSynthesis.cancel();
-  info("Standby");
-}
-</script>
-</body>
-</html>
+ var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var mic = null, aktif = false;
+function info(teks){ document.getElementById("status").textContent = teks; }
+function bicara(teks, selesai){ var suara = new SpeechSynthesisUtterance(teks); suara.lang = "id-ID"; suara.rate = 0.95; suara.onend = selesai; suara.onerror = e => info("Suara gagal: " + e.error); speechSynthesis.speak(suara); }
+function tesSuara(){ berhenti(); bicara("Halo Kak Iqbal. Aku Viona.", () => info("Tes suara selesai")); }
+async function tesMic(){ berhenti(); try { var s = await navigator.mediaDevices.getUserMedia({ audio:true }); s.getTracks().forEach(t => t.stop()); info("Izin mikrofon berhasil"); } catch(e) { info("Mikrofon gagal: " + e.name); } }
+function mulai(){ if (aktif || mic) return; if (!SR) { info("Browser tidak mendukung pengenalan suara"); return; } aktif = true; dengarkan(); }
+function dengarkan(){ if (!aktif || mic) return; var r = new SR(); mic = r; var teks = ""; r.lang = "id-ID"; r.continuous = false; r.onstart = () => info("Mendengarkan"); r.onaudiostart = () => info("Audio aktif"); r.onspeechstart = () => info("Ucapan terdeteksi"); r.onresult = e => { teks = e.results.transcript; document.getElementById("hasil").textContent = teks; }; r.onerror = e => { aktif = false; info("Kesalahan: " + e.error); }; r.onend = () => { mic = null; if (!aktif) return; if (!teks) { aktif = false; info("Ucapan belum dikenali. Coba lagi"); return; } info("Viona berbicara"); bicara("Aku mendengar kamu mengatakan " + teks, dengarkan); }; r.start(); } function berhenti(){ aktif = false; var lama = mic; mic = null; if (lama) lama.abort(); speechSynthesis.cancel(); info("Standby"); } </script></body></html Tempelkan seluruh kode itu ke editor GitHub yang sudah kosong. Jangan tekan Commit changes dulu. Beri tahu aku begitu sudah ditempel seluruhnya, nanti aku cek langkah berikutnya.
